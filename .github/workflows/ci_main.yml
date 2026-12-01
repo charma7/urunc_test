@@ -27,8 +27,10 @@ jobs:
       group: ${{ github.workflow }}-release
       cancel-in-progress: false
     permissions:
-      contents: write
+      contents: read
     uses: ./.github/workflows/rolling_release.yml
     with:
       ref: ${{ github.sha }}
       tag: nightly
+    secrets:
+      URUNC_BOT_PRIVATE_KEY: ${{ secrets.URUNC_BOT_PRIVATE_KEY }}

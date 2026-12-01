@@ -11,6 +11,9 @@ on:
         description: 'Rolling release tag to (re)point at the commit'
         required: true
         type: string
+    secrets:
+      URUNC_BOT_PRIVATE_KEY:
+        required: true
 
 permissions:
   contents: read
@@ -19,8 +22,10 @@ jobs:
   publish:
     name: Publish ${{ inputs.tag }} pre-release
     runs-on: ubuntu-24.04
+    # The release and the tag move use a urunc-bot token limited to
+    # contents, as in release-trigger.yaml.
     permissions:
-      contents: write
+      contents: read
 
     steps:
     - name: Harden the runner (Audit all outbound calls)
@@ -46,6 +51,15 @@ jobs:
           echo "::notice::${BRANCH} has moved on to ${tip}; not publishing ${SHA}. The run for ${tip} publishes it."
           echo "current=false" >> "$GITHUB_OUTPUT"
         fi
+
+    - name: Generate urunc-bot token
+      if: steps.tip.outputs.current == 'true'
+      id: generate-token
+      uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+      with:
+        app-id: ${{ vars.URUNC_BOT_APP_ID }}
+        private-key: ${{ secrets.URUNC_BOT_PRIVATE_KEY }}
+        permission-contents: write
 
     - name: Download build artifacts
       if: steps.tip.outputs.current == 'true'
@@ -74,11 +88,12 @@ jobs:
         fail_on_unmatched_files: true
         files: |
           dist/*_static_*
+        token: ${{ steps.generate-token.outputs.token }}
 
     - name: Move ${{ inputs.tag }} tag to ${{ inputs.ref }}
       if: steps.tip.outputs.current == 'true'
       env:
-        GH_TOKEN: ${{ github.token }}
+        GH_TOKEN: ${{ steps.generate-token.outputs.token }}
         REPO: ${{ github.repository }}
         TAG: ${{ inputs.tag }}
         SHA: ${{ inputs.ref }}
