@@ -517,3 +517,8 @@ ipxe
 Indrajith
 indrajithek
 kvmvapic
+argcomplete
+artipacked
+commitlint
+xmltodict
+zizmor
